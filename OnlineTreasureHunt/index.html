@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Online Treasure Hunt</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="brand-title">Online Treasure Hunt</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="section" id="home">
+        <div class="card">
+          <h1>Welcome...</h1>
+          <p class="muted">Think you can solve the puzzle? Continue below...</p>
+
+          <div class="kpis" id="kpis"></div>
+
+          <div class="banner" id="unlockBanner" hidden>
+            <strong id="unlockHeadline">Unlocked.</strong>
+            <div class="muted" id="unlockDetails"></div>
+          </div>
+
+          
+        
+
+          <p>
+            <a class="btn" href="#rules">Rules</a>
+          </p>
+        </div>
+        <div class="scroll-hint" aria-hidden="true">
+          <div class="scroll-hint-text">Scroll for more</div>
+          <div class="scroll-hint-arrow">↓</div>
+        </div>
+      </section>
+
+      <section class="section" id="rules">
+        <div class="card">
+          <h2>Rules</h2>
+          <ul class="list">
+            <li>Find a location, scan its QR code.</li>
+            <li>Each scan unlocks a page which contains a clue.</li>
+            <li>The final answer is needed to unlock the door.</li>
+            <li>Progress is stored on your device. Don't clear browser data mid-hunt.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="riddles">
+        <div class="card">
+          <h2>Riddles</h2>
+          <p class="muted">Use these to locate the QR codes.</p>
+          <ul class="list">
+            <li><strong>Riddle 1</strong>: The higher you go, the less you hear, full of words closed to ears </li>
+            <li><strong>Riddle 2</strong>: More precious than gold, yet commonly found, the top of my head starting to brown</li>
+            <li><strong>Riddle 3</strong>: Ever beneath others, roasted aroma in the air, within this space of clutter, a mermaid is with who I share   </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="clues">
+        <div class="card">
+          <h2>Found Clues</h2>
+          <p class="muted">Each QR opens its clue in a new tab. Your progress on this hub updates below.</p>
+          <div id="clueSections">
+            <section class="section" id="clue1"></section>
+            <section class="section" id="clue2"></section>
+            <section class="section" id="clue3"></section>
+          </div>
+          <p class="muted clues-phrase-row">
+            Have everything you need?
+            <a class="btn" href="phrase.html">Enter the phrase</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import {
+        getAllUnlockDefinitions,
+        getUnlockedMap,
+        redeemCode,
+        UNLOCK_STORAGE_KEY,
+      } from "./app.js";
+
+      const defs = Object.values(getAllUnlockDefinitions()).sort((a,b) => a.order - b.order);
+
+      // If scanned from a QR, redeem directly on this single page
+      const params = new URLSearchParams(location.search);
+      const code = params.get("code");
+      if (code) {
+        const r = redeemCode(code);
+        showUnlockBanner(r, code);
+        if (r.ok && r.entry?.url) {
+          const w = window.open(r.entry.url, "_blank", "noopener,noreferrer");
+          if (!w) {
+            const details = document.getElementById("unlockDetails");
+            details.textContent +=
+              " The clue didn’t open in a new tab (pop-up blocked). Allow pop-ups for this site, then scan the same QR again.";
+          }
+        }
+        // Remove query param after redeem to keep page shareable without re-redeem
+        history.replaceState({}, "", `${location.pathname}${location.hash || ""}`);
+      }
+
+      refreshUI();
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === UNLOCK_STORAGE_KEY) refreshUI();
+      });
+
+      // Render clue sections on-page (and keep KPIs current)
+      function refreshUI(){
+        const unlocked = getUnlockedMap();
+        const unlockedCount = defs.filter(d => unlocked[d.id]).length;
+
+        const kpis = document.getElementById("kpis");
+        kpis.innerHTML = "";
+        kpis.append(chip(`${unlockedCount}/${defs.length} clues found`));
+
+        renderClueSections(unlocked);
+      }
+
+      function renderClueSections(unlocked){
+        for (const d of defs) {
+          const u = unlocked[d.id];
+          const sec = document.getElementById(d.id);
+          if (!sec) continue;
+          sec.innerHTML = "";
+
+          const box = document.createElement("div");
+          box.className = "card";
+
+          const body = document.createElement("p");
+          body.className = "muted";
+          if (u) {
+            body.textContent =
+              "Found — this clue page has been opened on this device. Scan the QR again anytime to reopen it.";
+          } else {
+            body.textContent = "Not yet found. Visit the location and scan the QR code.";
+          }
+
+          box.append(body);
+          sec.append(box);
+        }
+      }
+
+      function showUnlockBanner(result, rawCode){
+        const banner = document.getElementById("unlockBanner");
+        const headline = document.getElementById("unlockHeadline");
+        const details = document.getElementById("unlockDetails");
+        banner.hidden = false;
+
+        if (!result.ok) {
+          headline.textContent = "Invalid code.";
+          details.textContent = `Received code: ${rawCode}`;
+          return;
+        }
+
+        headline.textContent = result.already ? "Already unlocked." : "Unlocked.";
+        details.textContent = `Clue ${result.entry.order} added to your progress.`;
+        refreshUI();
+      }
+
+
+      function chip(text){
+        const el = document.createElement("div");
+        el.className = "chip";
+        el.textContent = text;
+        return el;
+      }
+
+    </script>
+  </body>
+</html>
+

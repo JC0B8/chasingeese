@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Phrase</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="brand-title">Online Treasure Hunt</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="section">
+        <div class="center-card" id="card">
+          <div class="keyhole" aria-hidden="true"></div>
+          <h1 id="headline">Enter the phrase</h1>
+          <p class="muted">This thing all things devours:
+
+            Birds, beasts, trees, flowers;
+            
+            Gnaws iron, bites steel;
+            
+            Grinds hard stones to meal;
+            
+            Slays king, ruins town,
+            
+            And beats high mountain down</p>
+          <textarea class="textbox" id="finalAnswer" rows="4" placeholder="TYPE HERE…"></textarea>
+          <p>
+            <button class="btn" id="enterBtn" type="button">Enter</button>
+            <a class="btn" href="index.html#clues">Back</a>
+          </p>
+          <p class="status muted" id="status" role="status" aria-live="polite"></p>
+          <p id="prizeRow" hidden>
+            <a class="btn" href="prize.html">Claim prize</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Case / extra spaces are ignored when checking.
+      const CORRECT_PHRASE = "time";
+
+      const textarea = document.getElementById("finalAnswer");
+      const status = document.getElementById("status");
+      const card = document.getElementById("card");
+      const headline = document.getElementById("headline");
+      const prizeRow = document.getElementById("prizeRow");
+
+      document.getElementById("enterBtn").addEventListener("click", () => {
+        const phrase = (textarea.value || "").trim();
+        validate(phrase);
+      });
+
+      function normalize(s){
+        return String(s ?? "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ");
+      }
+
+      function validate(phrase){
+        card.classList.remove("error");
+        status.classList.remove("error", "ok");
+        headline.textContent = "Enter the phrase";
+        prizeRow.hidden = true;
+
+        if (!phrase) {
+          status.textContent = "Enter a phrase.";
+          return;
+        }
+
+        if (normalize(phrase) !== normalize(CORRECT_PHRASE)) {
+          card.classList.add("error");
+          status.classList.add("error");
+          headline.textContent = "ACCESS DENIED";
+          status.textContent = "Wrong answer.";
+          shake();
+          return;
+        }
+
+        headline.textContent = "ACCESS GRANTED";
+        status.classList.add("ok");
+        status.textContent = "Correct.";
+        prizeRow.hidden = false;
+      }
+
+      function shake(){
+        document.body.classList.remove("shake");
+        void document.body.offsetWidth;
+        document.body.classList.add("shake");
+        window.setTimeout(() => document.body.classList.remove("shake"), 300);
+      }
+    </script>
+  </body>
+</html>
+

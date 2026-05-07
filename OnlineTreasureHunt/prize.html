@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prize</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="dot" aria-hidden="true"></span>
+          <div class="brand-title">Online Treasure Hunt</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="section">
+        <div class="center-card">
+          <h1 class="rainbow-text">Congrats!</h1>
+          <p>
+            <img
+              src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3N5ajdzY2t3YngwN214dzN4ejFxZ2VpYnRjd2FuNWR2cGx1bWxoaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/BK1EfIsdkKZMY/giphy.gif"
+              alt="Celebration"
+              style="display:block;max-width:320px;width:100%;height:auto;margin:10px auto 0;"
+            />
+          </p>
+          <p>
+            Reply to this email to claim your prize. youhavecaughthegoose@gmail.com
+ 
+          </p>
+          <p>
+            <a class="btn" href="phrase.html">Back</a>
+            <a class="btn" href="index.html#clues">Return</a>
+          </p>
+        </div>
+      </section>
+    </main>
+    <canvas class="confetti-canvas" id="confetti" aria-hidden="true"></canvas>
+
+    <script>
+      (function runConfettiOnce(){
+        const canvas = document.getElementById("confetti");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        function resize(){
+          const w = Math.floor(window.innerWidth);
+          const h = Math.floor(window.innerHeight);
+          canvas.width = Math.floor(w * DPR);
+          canvas.height = Math.floor(h * DPR);
+          canvas.style.width = w + "px";
+          canvas.style.height = h + "px";
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        }
+        resize();
+        window.addEventListener("resize", resize, { passive: true });
+
+        const COLORS = ["#ff004c", "#ff8a00", "#ffd500", "#00e676", "#00c2ff", "#7c4dff"];
+        const pieces = [];
+        const W = () => window.innerWidth;
+        const H = () => window.innerHeight;
+
+        const count = Math.min(180, Math.max(80, Math.floor(W() / 6)));
+        for (let i = 0; i < count; i++){
+          pieces.push({
+            x: Math.random() * W(),
+            y: -20 - Math.random() * H() * 0.4,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: 2.2 + Math.random() * 3.6,
+            w: 6 + Math.random() * 6,
+            h: 8 + Math.random() * 10,
+            r: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 0.2,
+            color: COLORS[(Math.random() * COLORS.length) | 0],
+            alpha: 1,
+          });
+        }
+
+        const start = performance.now();
+        const durationMs = 2200;
+        function frame(now){
+          const t = now - start;
+          const fade = Math.max(0, 1 - t / durationMs);
+          ctx.clearRect(0, 0, W(), H());
+
+          for (const p of pieces){
+            p.x += p.vx;
+            p.y += p.vy;
+            p.r += p.vr;
+            p.vx *= 0.995;
+            p.vy = Math.min(p.vy + 0.06, 9);
+
+            ctx.save();
+            ctx.globalAlpha = fade;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.r);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+
+          if (t < durationMs) {
+            requestAnimationFrame(frame);
+          } else {
+            canvas.remove();
+            window.removeEventListener("resize", resize);
+          }
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
+
